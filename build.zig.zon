@@ -1,0 +1,21 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+.{
+    .name = .luasmt,
+    .version = "0.1.0",
+    .fingerprint = 0xadd0e79dcb0a7a38,
+    .dependencies = .{
+        .translate_c = .{
+            .url = "git+https://codeberg.org/ziglang/translate-c?ref=2.0.2#c11030012dc325d446474d17b78c242fd1d622ec",
+            .hash = "translate_c-2.0.2-Q_BUWvBNBwBgPKQJPblip6M7AHNK_IPNPmyv4rSIQMQc",
+        },
+        .luajit_build = .{ // for tests
+            .url = "git+https://github.com/sackosoft/zig-luajit-build#b2362c83439a021aa08df67e8e05fe530f825a18",
+            .hash = "luajit_build-1.1.11-HFjoU61BAAAI_czl3sUvrIl9d8Z4G5rEiK3UTcMek6a8",
+            .lazy = true,
+        },
+    },
+
+    .paths = .{ "build.zig", "build.zig.zon", "src", "benchmark", "LICENSE", "README.md", "winlua.def", "libc" },
+}

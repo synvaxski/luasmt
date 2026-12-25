@@ -1,0 +1,13 @@
+LIBRARY lua51.dll
+EXPORTS
+    lua_newstate
+    luaL_openlibs
+    lua_getfield
+    lua_remove
+    lua_gettop
+    luaL_loadbuffer
+    lua_close
+    lua_pushlstring
+    lua_pcall
+    lua_tolstring
+    lua_call
