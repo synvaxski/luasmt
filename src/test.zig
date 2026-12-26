@@ -931,11 +931,11 @@ test "lua: createChannelsArray is zero-indexed" {
         \\local ffi = require "ffi"
         \\local M = assert(luasmt.load(ffi.C))
         \\local a, b, c = M.newChannel(2, 1), M.newChannel(2, 1), M.newChannel(2, 1)
-        \\local arr, n = luasmt.createChannelsArray(a, b, c)
+        \\local arr, n = M.createChannelsArray(a, b, c)
         \\assert(n == 3, "count")
         \\assert(ffi.sizeof(arr) == 3 * ffi.sizeof("void*"), "size")
         \\assert(arr[0] == a and arr[1] == b and arr[2] == c, "order")
-        \\local _, zero = luasmt.createChannelsArray()
+        \\local _, zero = M.createChannelsArray()
         \\assert(zero == 0)
         \\a:delete(); b:delete(); c:delete()
     );
@@ -950,7 +950,7 @@ test "lua: alloc, push, wait, pop, free" {
         \\local g = M.newGroup()
         \\local ch = M.newChannel(2, 1)
         \\assert(ch:addGroup(g))
-        \\local arr, n = luasmt.createChannelsArray(ch)
+        \\local arr, n = M.createChannelsArray(ch)
         \\assert(not M.wait(g, arr, n, 0))
         \\
         \\local buf = M.alloc(5)

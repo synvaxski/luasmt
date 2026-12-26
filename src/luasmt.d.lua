@@ -47,6 +47,7 @@
 ---@field free fun(data: SMTByteSlice)
 ---@field newThread fun(fnbuf: string|function, args: string?, name: string?): boolean?, SMTNewThreadCode?
 ---@field deinit fun()
+---@field createChannelsArray fun(...: SMTChannel): SMTChannel[], integer
 
 ---@class SMTModule
 local M = {}
@@ -55,9 +56,5 @@ local M = {}
 ---@return SMTLibrary? library
 ---@return string? err
 function M.load(lib) end
-
----@param ... SMTChannel
----@return SMTChannel[], integer
-function M.createChannelsArray(...) end
 
 return M

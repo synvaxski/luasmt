@@ -151,10 +151,10 @@ local function load(lib)
         newGroup = vt.newGroup, newChannel = vt.newChannel,
         wait = wait, alloc = alloc, free = vt.free,
         newThread = newThread, deinit = vt.waitThreadsEnd,
+        createChannelsArray = createChannelsArray,
     }
 end
 
 return {
-    createChannelsArray = createChannelsArray,
     load = load,
 }
