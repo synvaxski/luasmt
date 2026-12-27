@@ -20,7 +20,7 @@
 | **BSD** | ✅ Supported | ✅ Supported | ⚠️ Untested (Compiles) |
 | **WASM** | ❌ Unsupported | ❌ Still Unsupported | ❌ I said unsupported |
 
-- Build for your platform: 'zig build -Doptimize=fast'
+- Build for your platform: `zig build -Doptimize=fast`
 
 ## Quick start
 - Example:
@@ -45,20 +45,13 @@ local ch = mtlib.newChannel(16, 1) -- capacity, maximum number of groups
 local group = mtlib.newGroup()
 assert(ch:addGroup(group))       -- before the first push or pop
 
--- Pass the two pointers to the worker as a string
-local ptrs = ffi.new("uintptr_t[2]", {
-    ffi.cast("uintptr_t", ch),
-    ffi.cast("uintptr_t", group),
-})
-
 assert(mtlib.newThread(function(args)
     local ffi = require "ffi"
     local luasmt = require "luasmt"
     local mtlib = assert(luasmt.load())
 
-    local ptrs = ffi.cast("const uintptr_t*", args)
-    local ch = ffi.cast("SMT_Channel*", ptrs[0])
-    local group = ffi.cast("SMT_Group*", ptrs[1])
+    local ptrs = mtlib.unpack(args, "SMT_Channel*", "SMT_Group*")
+    local ch, group = ptrs[1], ptrs[2]
 
     local msg = mtlib.ByteSlice()
     while true do
@@ -67,7 +60,7 @@ assert(mtlib.newThread(function(args)
         print("received: " .. ffi.string(msg.ptr, msg.len))
         mtlib.free(msg)
     end
-end, ffi.string(ptrs, ffi.sizeof(ptrs))))
+end, mtlib.pack(ch, group))) -- pointers travel as a string
 
 local function send(text)
     local buf = mtlib.alloc(#text)
@@ -91,7 +84,6 @@ group:delete()
 | Function | Description |
 |---|---|
 | `require("luasmt").load(path?)` | Loads the library, once per Lua state. `path` defaults to the file found on `package.cpath`. Returns the library, or `nil, err`. |
-| `require("luasmt").createChannelsArray(...)` | Builds a channel array for `lib.wait`. Returns `array, count`. |
  
 ### Threads
  
@@ -111,6 +103,7 @@ group:delete()
 | `ch:popWait(out, group, spins?, timeout_ms?)` | Tries `spins` times (default 100), then sleeps. `timeout_ms` limits each sleep; returns `false` if it expires with no data. |
 | `ch:delete()` | Deletes the channel and frees the messages still in it. |
 | `lib.newGroup()` | Creates a group. |
+| `lib.createChannelsArray(...)` | Builds a channel array for `lib.wait`. Returns `array, count`. |
 | `lib.wait(group, channels, count, timeout_ms?)` | Sleeps until one of the channels has data. Returns `false` on timeout. `0` only checks. |
 | `group:delete()` | Deletes the group. |
  
@@ -122,6 +115,13 @@ group:delete()
 | `lib.free(slice)` | Frees a buffer returned by `alloc`. |
 | `lib.ByteSlice()` | Creates an empty `ByteSlice` to receive into. |
 
+### Pointers
+ 
+| Function | Description |
+|---|---|
+| `lib.pack(...)` | Copies the addresses of cdata pointers into a string, e.g. for thread arguments. |
+| `lib.unpack(buf, ...)` | Reads one pointer per type name from `buf`. Returns a table. |
+
 ## Rules
  
 Breaking these can crash the whole process.
@@ -132,6 +132,7 @@ Breaking these can crash the whole process.
 - **Only send buffers returned by `alloc`.** After a successful `push` the buffer belongs to the receiver, who must `free` it. If `push` fails, it is still yours.
 - **Call `deinit` from the main thread**, before the program exits.
 - **Delete channels and groups only after no thread uses them.**
+- **`pack` does not keep objects alive**, and `unpack` must not ask for more pointers than were packed.
 
 ## Benchmark
 ```sh
