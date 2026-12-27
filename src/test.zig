@@ -707,8 +707,16 @@ const prelude =
     \\
 ++ module_cdef ++
     \\
-    \\int sched_yield(void);
     \\]==]
+    \\-- sched_yield does not exist on Windows
+    \\local yield
+    \\if ffi.os == "Windows" then
+    \\    ffi.cdef "int SwitchToThread(void);"
+    \\    yield = function() ffi.C.SwitchToThread() end
+    \\else
+    \\    ffi.cdef "int sched_yield(void);"
+    \\    yield = function() ffi.C.sched_yield() end
+    \\end
     \\local vt = ffi.C.luasmt_get()
     \\local a = ffi.cast("const uintptr_t*", args)
     \\
@@ -843,7 +851,7 @@ test "stress: many Lua threads push, Zig receives with wait" {
         \\  msg.len = id * count + i
         \\  while not vt.pushToChannel(ch, msg) do
         \\    if os.time() > deadline then return end
-        \\    ffi.C.sched_yield()
+        \\    yield()
         \\  end
         \\end
     ;
@@ -1096,7 +1104,7 @@ test "popWait: stress against a Lua producer, with and without spinning" {
         \\    msg.len = i
         \\    while not vt.pushToChannel(ch, msg) do
         \\      if os.time() > deadline then return end
-        \\      ffi.C.sched_yield()
+        \\      yield()
         \\    end
         \\  end
         \\end
