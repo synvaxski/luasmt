@@ -11,3 +11,4 @@ EXPORTS
     lua_pcall
     lua_tolstring
     lua_call
+    lua_settop
