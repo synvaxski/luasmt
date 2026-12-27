@@ -1,7 +1,8 @@
 {
   "diagnostics": {
     "disable": [
-      "inject-field"
+      "inject-field",
+      "undefined-field"
     ]
   },
   "runtime": {
@@ -12,7 +13,9 @@
     "encoding": "utf-8",
     "ignoreDir": [],
     "ignoreGlobs": [],
-    "library": ["zig-pkg"],
+    "library": [
+      "zig-pkg"
+    ],
     "moduleMap": [],
     "packages": [],
     "preloadFileSize": 0,

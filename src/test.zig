@@ -1146,3 +1146,46 @@ test "thread: a finished worker closes its lua_State" {
     while (@atomicLoad(u32, &closed, .acquire) == 0 and nowMs() < deadline) sleepMs(1);
     try testing.expectEqual(@as(u32, 1), @atomicLoad(u32, &closed, .acquire));
 }
+
+// ==========================================
+// pack / unpack
+// ==========================================
+
+test "lua: pack and unpack pointers" {
+    const h = try Host.init();
+    defer h.deinit();
+    try h.run(
+        \\local ffi = require "ffi"
+        \\local M = assert(luasmt.load(ffi.C))
+        \\local num, out = ffi.new("int[1]"), ffi.new("int[1]")
+        \\local ch = M.newChannel(2, 1)
+        \\
+        \\local s = M.pack(num, ch)
+        \\assert(#s == 2 * ffi.sizeof("uintptr_t"), "size")
+        \\
+        \\local t = M.unpack(s, "int*", "SMT_Channel*")
+        \\assert(#t == 2, "count")
+        \\assert(t[1] == num and t[2] == ch, "pointers")
+        \\t[1][0] = 5
+        \\assert(num[0] == 5, "same memory")
+        \\
+        \\-- The source may also be a raw pointer, s keeps the bytes alive
+        \\local raw = M.unpack(ffi.cast("const uint8_t*", s), "int*", "SMT_Channel*")
+        \\assert(raw[1] == num and raw[2] == ch, "from pointer")
+        \\
+        \\assert(M.pack() == "", "empty pack")
+        \\assert(next(M.unpack("")) == nil, "empty unpack")
+        \\
+        \\-- Packed pointers are usable as thread arguments
+        \\assert(M.newThread([[
+        \\  local args = ...
+        \\  local ffi = require "ffi"
+        \\  local a = ffi.cast("const uintptr_t*", args)
+        \\  local num, out = ffi.cast("int*", a[0]), ffi.cast("int*", a[1])
+        \\  out[0] = num[0] * 2
+        \\]], M.pack(num, out)))
+        \\M.deinit()
+        \\assert(out[0] == 10, "worker")
+        \\ch:delete()
+    );
+}

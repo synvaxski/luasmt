@@ -42,12 +42,16 @@
 ---@field newGroup fun(): SMTGroup
 ---Returns a NULL cdata on invalid capacity: check with `== nil`.
 ---@field newChannel fun(cap: integer, max_group: integer): SMTChannel
----@field wait fun(group: SMTGroup, channels_arr: SMTChannel[], cout: integer, timeout_ms: integer?): boolean
+---@field wait fun(group: SMTGroup, channels_arr: SMTChannel[], count: integer, timeout_ms: integer?): boolean
 ---@field alloc fun(size: integer): SMTByteSlice
 ---@field free fun(data: SMTByteSlice)
 ---@field newThread fun(fnbuf: string|function, args: string?, name: string?): boolean?, SMTNewThreadCode?
 ---@field deinit fun()
 ---@field createChannelsArray fun(...: SMTChannel): SMTChannel[], integer
+---Copies the addresses of the pointers into a string. It does not keep the objects alive.
+---@field pack fun(...: ffi.cdata*): string
+---Reads one pointer per type from `buf`. The number of types must not exceed the number packed.
+---@field unpack fun(buf: string|ffi.cdata*, ...: string|ffi.ctype*): ffi.cdata*[]
 
 ---@class SMTModule
 local M = {}

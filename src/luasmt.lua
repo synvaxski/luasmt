@@ -4,6 +4,7 @@
 
 assert(pcall(require, "jit"), "Incompatible version, requires LuaJIT")
 local ffi = require "ffi"
+local table_new = require "table.new"
 
 ---@language c
 ffi.cdef[[
@@ -75,6 +76,25 @@ local NewThreadCode = {
         return nil, "Unexpected"
     end
 }
+
+local function pack(...)
+    local n = select("#", ...)
+    local arr = ffi.new("uintptr_t[?]", n)
+    for i = 1, n do
+        arr[i-1] = ffi.cast("uintptr_t", (select(i, ...)))
+    end
+    return ffi.string(arr, ffi.sizeof(arr))
+end
+
+local function unpackPtrs(buf, ...)
+    local ptr = ffi.cast("const uintptr_t*", buf)
+    local n = select("#", ...)
+    local t = table_new(n, 0)
+    for i = 1, n do
+        t[i] = ffi.cast((select(i, ...)), ptr[i-1])
+    end
+    return t
+end
 
 local loaded = false
 local function load(lib)
@@ -152,6 +172,7 @@ local function load(lib)
         wait = wait, alloc = alloc, free = vt.free,
         newThread = newThread, deinit = vt.waitThreadsEnd,
         createChannelsArray = createChannelsArray,
+        pack = pack, unpack = unpackPtrs,
     }
 end
 
