@@ -35,3 +35,4 @@ typedef struct {
 SMT_VTable luasmt_get();
 
 int luaopen_luasmt(lua_State *L);
+void smt_injectWhenNewthread(lua_CFunction func);

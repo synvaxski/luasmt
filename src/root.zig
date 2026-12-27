@@ -51,11 +51,26 @@ fn luaAlloc(ud: ?*anyopaque, ptr: ?*anyopaque, osize: usize, nsize: usize) callc
     return new_slice.ptr;
 }
 
+var inject_to_newthread: lua.lua_CFunction = null;
+// For host
+pub export fn smt_injectWhenNewthread(func: lua.lua_CFunction) callconv(.c) void {
+    inject_to_newthread = func;
+}
+
 fn createThread(fnbuf: [*c]const u8, len: usize, name: [*c]const u8, args_buf: [*c]const u8, argslen: usize) callconv(.c) c_int {
     const funcbuf = fnbuf[0..len];
 
     const newlua = lua.lua_newstate(luaAlloc, @constCast(&global_allocator)) orelse panicOutMem();
     newlua.openlibs();
+
+    if (inject_to_newthread) |func| {
+        const status = func(newlua);
+        newlua.settop(0);
+        if (status != 0) {
+            newlua.close();
+            return 6;
+        }
+    }
 
     newlua.getfield(lua.LUA_GLOBALSINDEX, "debug");
     newlua.getfield(-1, "traceback");

@@ -1189,3 +1189,66 @@ test "lua: pack and unpack pointers" {
         \\ch:delete()
     );
 }
+
+// ==========================================
+// smt_injectWhenNewthread
+// ==========================================
+
+fn injectGlobal(L: ?*lua.lua_State) callconv(.c) c_int {
+    L.?.pushlstring("yes", 3);
+    L.?.setfield(lua.LUA_GLOBALSINDEX, "injected");
+    return 0;
+}
+
+fn injectFail(_: ?*lua.lua_State) callconv(.c) c_int {
+    return 1;
+}
+
+test "inject: runs in every new state, null removes it" {
+    const h = try Host.init();
+    defer h.deinit();
+
+    // The hook is process wide: always reset it for the other tests
+    defer root.smt_injectWhenNewthread(null);
+
+    var out: u32 = 0;
+    const address: usize = @intFromPtr(&out);
+    defer h.vt.waitThreadsEnd();
+
+    const code =
+        \\local args = ...
+        \\local ffi = require "ffi"
+        \\local out = ffi.cast("uint32_t*", ffi.cast("const uintptr_t*", args)[0])
+        \\out[0] = injected == "yes" and 1 or 2
+    ;
+
+    root.smt_injectWhenNewthread(injectGlobal);
+    try testing.expectEqual(@as(c_int, 0), spawnLua(h.vt, code, std.mem.asBytes(&address)));
+    h.vt.waitThreadsEnd();
+    try testing.expectEqual(@as(u32, 1), out);
+
+    root.smt_injectWhenNewthread(null);
+    try testing.expectEqual(@as(c_int, 0), spawnLua(h.vt, code, std.mem.asBytes(&address)));
+    h.vt.waitThreadsEnd();
+    try testing.expectEqual(@as(u32, 2), out);
+}
+
+test "inject: a failing hook aborts thread creation" {
+    const h = try Host.init();
+    defer h.deinit();
+    defer root.smt_injectWhenNewthread(null);
+    root.smt_injectWhenNewthread(injectFail);
+
+    try testing.expectEqual(@as(c_int, 6), spawnLua(h.vt, "return", ""));
+    try h.run(
+        \\local ffi = require "ffi"
+        \\local M = assert(luasmt.load(ffi.C))
+        \\local ok, err = M.newThread("return")
+        \\assert(ok == nil and err == "UserInjectFunctionError", tostring(err))
+    );
+
+    // Creation works again once the hook is removed
+    root.smt_injectWhenNewthread(null);
+    try testing.expectEqual(@as(c_int, 0), spawnLua(h.vt, "return", ""));
+    h.vt.waitThreadsEnd();
+}

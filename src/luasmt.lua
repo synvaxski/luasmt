@@ -74,7 +74,10 @@ local NewThreadCode = {
     end,
     [5] = function()
         return nil, "Unexpected"
-    end
+    end,
+    [6] = function()
+        return nil, "UserInjectFunctionError"
+    end,
 }
 
 local function pack(...)
