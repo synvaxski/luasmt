@@ -151,6 +151,8 @@ pub export fn luaopen_luasmt(yourlua: *LuaState) callconv(.c) c_int {
         global_io = th.io();
         is_initialized = true;
     }
+    // Experiment: keep luasmt_get referenced from another exported function
+    std.mem.doNotOptimizeAway(&luasmt_get);
     switch (yourlua.loadbuffer(code.ptr, code.len, "@luasmt.lua")) {
         lua.LUA_OK => {},
         lua.LUA_ERRSYNTAX => @panic("Syntax Error on luasmt.lua"),

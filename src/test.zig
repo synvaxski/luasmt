@@ -864,7 +864,15 @@ test "stress: many Lua threads push, Zig receives with wait" {
     var msg: ByteSlice = undefined;
     while (received < seen.len) {
         if (!vt.popInChannel(ch, &msg)) {
-            try testing.expect(vt.wait(g, &chans, 1, 10_000));
+            const start = nowMs();
+            // Generous limit: TSan is very slow on small CI runners
+            const woke = vt.wait(g, &chans, 1, 60_000);
+            const elapsed = nowMs() - start;
+            // Report slow wakeups even when the test still passes
+            if (!woke or elapsed > 5_000) {
+                std.debug.print("slow wait: {d} ms, woke={}, received {d}/{d}\n", .{ elapsed, woke, received, seen.len });
+            }
+            try testing.expect(woke);
             continue;
         }
         try testing.expect(msg.len < seen.len);
