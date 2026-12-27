@@ -151,7 +151,7 @@ pub export fn luaopen_luasmt(yourlua: *LuaState) callconv(.c) c_int {
         global_io = th.io();
         is_initialized = true;
     }
-    // Experiment: keep luasmt_get referenced from another exported function
+    // Without this reference, luasmt_get was missing from the macOS test binary exports
     std.mem.doNotOptimizeAway(&luasmt_get);
     switch (yourlua.loadbuffer(code.ptr, code.len, "@luasmt.lua")) {
         lua.LUA_OK => {},
